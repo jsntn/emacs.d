@@ -329,6 +329,15 @@
 ;; { START: Org-roam
 
 (require 'org-roam)
+
+;; `org-roam-db-autosync-mode' is disabled below and the per-project DB
+;; (`v:/coding/org-mode/org-roam_windows.db') still holds `c:/coding/...'
+;; paths from before the move, so org-roam's advice on `org-id-find' sent
+;; `id:' links to the old drive.  Let `org-id-locations' (kept current by
+;; `my/org-id-update-all') answer instead.
+(with-eval-after-load 'org-roam-id
+  (advice-remove 'org-id-find #'org-roam-id-find))
+
 (setq org-roam-mode-sections
       (list #'org-roam-backlinks-section
 	    #'org-roam-reflinks-section
