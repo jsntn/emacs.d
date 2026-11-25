@@ -33,13 +33,22 @@
 (defun my-monitor-clipboard-and-write-to-file (output-file-path x-seconds)
   "Monitor system clipboard and write new content to the specified file."
   (defun my-clipboard-monitor-task ()
-    (let ((current-clipboard
-	   (or (x-get-selection 'CLIPBOARD) "")))
-      (unless (equal current-clipboard my-clipboard-text)
-	(setq my-clipboard-text current-clipboard)
-	(let ((coding-system-for-write 'utf-8))
-	  (with-temp-file output-file-path
-	    (insert current-clipboard))))))
+    ;; The shared directory is recreated on every tick (one local stat), so
+    ;; this doubles as the self-healing point for the cross-OS directory.
+    (when (my--ensure-directory (file-name-directory output-file-path))
+      (condition-case err
+	  (let ((current-clipboard
+		 (or (x-get-selection 'CLIPBOARD) "")))
+	    (unless (equal current-clipboard my-clipboard-text)
+	      (let ((coding-system-for-write 'utf-8))
+		(with-temp-file output-file-path
+		  (insert current-clipboard)))
+	      ;; Mark as sent only after the write succeeded, so a failed write
+	      ;; is retried on the next tick.
+	      (setq my-clipboard-text current-clipboard)))
+	(error
+	 (my--warn-once "clipboard write failed: %s"
+			(error-message-string err))))))
 
   (setq my-clipboard-text nil)
   (my-schedule-task-every-x-secs x-seconds 'my-clipboard-monitor-task))
@@ -55,14 +64,17 @@ Example usage:
 Version: 2023
 Updated: 2024-04-24"
   (defun my-kill-monitor-task ()
-    (condition-case nil
+    (condition-case err
 	(let ((current-contents (get-register register-name)))
 	  (unless (equal current-contents my-previous-kill-contents)
-	    (setq my-previous-kill-contents current-contents)
-	    (let ((coding-system-for-write 'utf-8))
-	      (with-temp-file output-file-path
-		(insert current-contents)))))
-    (error)))
+	    (when (my--ensure-directory (file-name-directory output-file-path))
+	      (let ((coding-system-for-write 'utf-8))
+		(with-temp-file output-file-path
+		  (insert current-contents)))
+	      ;; Mark as sent only after the write succeeded.
+	      (setq my-previous-kill-contents current-contents))))
+      (error
+       (my--warn-once "kill write failed: %s" (error-message-string err)))))
 
   (setq my-previous-kill-contents "")
   (let ((task-name (concat "my-kill-monitor-task_from-"
