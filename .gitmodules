@@ -529,3 +529,6 @@
 [submodule "site-lisp/gcmh"]
 	path = site-lisp/gcmh
 	url = https://github.com/emacsmirror/gcmh.git
+[submodule "site-lisp/uniline"]
+	path = site-lisp/uniline
+	url = https://github.com/tbanel/uniline.git
