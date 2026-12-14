@@ -532,3 +532,6 @@
 [submodule "site-lisp/uniline"]
 	path = site-lisp/uniline
 	url = https://github.com/tbanel/uniline.git
+[submodule "site-lisp/org-timegrid"]
+	path = site-lisp/org-timegrid
+	url = https://github.com/Gleek/org-timegrid.git
